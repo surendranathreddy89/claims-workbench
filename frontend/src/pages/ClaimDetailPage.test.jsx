@@ -45,6 +45,7 @@ const claim = {
     { targetStatus: 'APPROVED', reasonRequired: false, blockedReason: null },
     { targetStatus: 'REJECTED', reasonRequired: true, blockedReason: null },
   ],
+  financialChangesBlockedReason: null,
   version: 3,
   createdAt: '2026-11-21T02:15:00.000000Z',
   updatedAt: '2026-12-01T08:00:00.000000Z',
@@ -94,5 +95,26 @@ describe('ClaimDetailPage', () => {
     // Actions stay disabled until the adjuster reloads.
     expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Set reserve' })).toBeDisabled();
+  });
+
+  it('hides reserve and payment forms for a settled claim and shows the reason', async () => {
+    const settled = {
+      ...claim,
+      status: 'SETTLED',
+      allowedTransitions: [{ targetStatus: 'CLOSED', reasonRequired: false, blockedReason: null }],
+      financialChangesBlockedReason: 'Claim is SETTLED, reserves and payments are not allowed',
+    };
+    server.use(
+      http.get('*/api/claims/3', () => HttpResponse.json(settled)),
+      http.get('*/api/claims/3/timeline', () => HttpResponse.json([])),
+    );
+
+    renderWithProviders(<ClaimDetailPage />, { route: '/claims/3', path: '/claims/:id' });
+
+    expect(await screen.findByText('Claim is SETTLED, reserves and payments are not allowed')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Set reserve' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Record payment' })).not.toBeInTheDocument();
+    // Status changes are unaffected.
+    expect(screen.getByRole('button', { name: 'Move to Closed' })).toBeEnabled();
   });
 });

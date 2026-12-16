@@ -164,14 +164,21 @@ function ClaimDetail({ id }) {
           <StatusActions claim={claim} mutation={mutations.transition} disabled={actionsDisabled} />
         </Section>
 
-        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
-          <Section title="Adjust reserve">
-            <ReserveForm claim={claim} mutation={mutations.reserve} disabled={actionsDisabled} />
+        {claim.financialChangesBlockedReason ? (
+          // Rule comes from the backend (null = allowed); the forms are hidden, the reason is shown.
+          <Section title="Reserves and payments">
+            <Alert severity="info">{claim.financialChangesBlockedReason}</Alert>
           </Section>
-          <Section title="Record payment">
-            <PaymentForm claim={claim} mutation={mutations.payment} disabled={actionsDisabled} />
-          </Section>
-        </Box>
+        ) : (
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
+            <Section title="Adjust reserve">
+              <ReserveForm claim={claim} mutation={mutations.reserve} disabled={actionsDisabled} />
+            </Section>
+            <Section title="Record payment">
+              <PaymentForm claim={claim} mutation={mutations.payment} disabled={actionsDisabled} />
+            </Section>
+          </Box>
+        )}
 
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
           <Section title="Policy">

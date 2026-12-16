@@ -13,7 +13,7 @@ const REASON_MAX = 500;
 
 /**
  * Sets the NEW outstanding reserve for a category (a snapshot, not a change by an amount).
- * Client checks only the input format; business rules (coverage limit) come back as 422.
+ * Client checks only the input format; business rules (incurred above coverage limit) come back as 422.
  */
 export default function ReserveForm({ claim, mutation, disabled }) {
   const [category, setCategory] = useState('INDEMNITY');

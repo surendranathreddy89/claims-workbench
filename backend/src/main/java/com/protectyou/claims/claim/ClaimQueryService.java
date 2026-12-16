@@ -119,6 +119,7 @@ public class ClaimQueryService {
                         claimant.getPhone()),
                 new ClaimDetailResponse.Exposure(exposure.indemnity(), exposure.expense(), exposure.total()),
                 AllowedTransition.from(claim.getStatus(), exposure.total().outstanding(), claim.getMarket().currency()),
+                ClaimFinancialRules.financialChangesBlockedReason(claim.getStatus()),
                 claim.getVersion(),
                 claim.getCreatedAt(),
                 claim.getUpdatedAt());

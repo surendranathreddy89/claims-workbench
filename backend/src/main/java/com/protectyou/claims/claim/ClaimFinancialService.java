@@ -48,28 +48,20 @@ public class ClaimFinancialService {
 
     /**
      * Sets the outstanding reserve of one category to request.amount (snapshot row).
-     * 422 if INDEMNITY + EXPENSE outstanding would exceed the policy coverage limit.
+     * 422 if the claim is SETTLED, CLOSED or REJECTED, or if the new incurred (paid + outstanding)
+     * would exceed the policy coverage limit (see {@link ClaimFinancialRules}).
      */
     @Transactional
     public ClaimDetailResponse adjustReserve(Long claimId, ReserveAdjustmentRequest request, String actor) {
         Claim claim = lockForChange(claimId, request.version());
+        ClaimFinancialRules.checkFinancialChangesAllowed(claim.getStatus());
         CurrencyCode currency = claim.getMarket().currency();
         ReserveCategory category = request.category();
         BigDecimal newAmount = money(request.amount());
 
         ClaimExposure exposure = exposureQuery.findByClaimId(claimId);
-        BigDecimal newTotalOutstanding = newAmount.add(outstanding(exposure, other(category)));
-        BigDecimal coverageLimit = claim.getPolicy().getCoverageLimit();
-        if (newTotalOutstanding.compareTo(coverageLimit) > 0) {
-            Map<String, Object> properties = new LinkedHashMap<>();
-            properties.put("newTotalOutstanding", newTotalOutstanding);
-            properties.put("coverageLimit", coverageLimit);
-            properties.put("currency", currency);
-            throw new UnprocessableEntityException(
-                    "Total outstanding would be " + MoneyFormat.format(currency, newTotalOutstanding)
-                            + ", above the policy coverage limit of " + MoneyFormat.format(currency, coverageLimit),
-                    properties);
-        }
+        ClaimFinancialRules.checkCoverageLimit(exposure, category, newAmount,
+                claim.getPolicy().getCoverageLimit(), currency);
 
         String reason = request.reason().trim();
         reserveRepository.save(new Reserve(claimId, category, newAmount, currency, reason, actor));
@@ -82,11 +74,13 @@ public class ClaimFinancialService {
     /**
      * Records a payment and lowers the reserve of the same category by the paid amount
      * (new snapshot row), so the money is not counted as both paid and outstanding.
-     * 422 if the amount is more than the outstanding reserve of that category.
+     * 422 if the claim is SETTLED, CLOSED or REJECTED, or if the amount is more than the outstanding
+     * reserve of that category. No coverage check: a payment does not change incurred.
      */
     @Transactional
     public ClaimDetailResponse recordPayment(Long claimId, PaymentRequest request, String actor) {
         Claim claim = lockForChange(claimId, request.version());
+        ClaimFinancialRules.checkFinancialChangesAllowed(claim.getStatus());
         CurrencyCode currency = claim.getMarket().currency();
         ReserveCategory category = request.category();
         BigDecimal amount = money(request.amount());
@@ -142,10 +136,6 @@ public class ClaimFinancialService {
 
     private static BigDecimal outstanding(ClaimExposure exposure, ReserveCategory category) {
         return category == ReserveCategory.INDEMNITY ? exposure.indemnityOutstanding() : exposure.expenseOutstanding();
-    }
-
-    private static ReserveCategory other(ReserveCategory category) {
-        return category == ReserveCategory.INDEMNITY ? ReserveCategory.EXPENSE : ReserveCategory.INDEMNITY;
     }
 
     /** Request amounts are validated to at most 2 decimals, so this never rounds. */

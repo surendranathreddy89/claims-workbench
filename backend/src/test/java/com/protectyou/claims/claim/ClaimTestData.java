@@ -48,8 +48,15 @@ final class ClaimTestData {
                 return new ClaimStatus[] {ClaimStatus.UNDER_REVIEW};
             case APPROVED:
                 return new ClaimStatus[] {ClaimStatus.UNDER_REVIEW, ClaimStatus.APPROVED};
+            case SETTLED:
+                return new ClaimStatus[] {ClaimStatus.UNDER_REVIEW, ClaimStatus.APPROVED, ClaimStatus.SETTLED};
+            case REJECTED:
+                return new ClaimStatus[] {ClaimStatus.UNDER_REVIEW, ClaimStatus.REJECTED};
             case CLOSED:
                 return new ClaimStatus[] {ClaimStatus.UNDER_REVIEW, ClaimStatus.REJECTED, ClaimStatus.CLOSED};
+            case REOPENED:
+                return new ClaimStatus[] {ClaimStatus.UNDER_REVIEW, ClaimStatus.REJECTED, ClaimStatus.CLOSED,
+                        ClaimStatus.REOPENED};
             default:
                 throw new IllegalArgumentException("No test path to " + status);
         }

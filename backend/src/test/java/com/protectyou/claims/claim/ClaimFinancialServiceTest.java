@@ -16,6 +16,8 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 
 import com.protectyou.claims.common.CurrencyCode;
@@ -146,14 +148,72 @@ class ClaimFinancialServiceTest {
 
     @Test
     void reserveAboveCoverageLimitIsRejected() {
-        // 84,550.01 INDEMNITY + 450.00 EXPENSE = 85,000.01 > 85,000.00
+        // 84,550.01 INDEMNITY + 450.00 EXPENSE = 85,000.01 > 85,000.00 (nothing paid)
         assertThatThrownBy(() -> service.adjustReserve(CLAIM_ID,
                 reserve(ReserveCategory.INDEMNITY, "84550.01", "Total loss"), "adj-001"))
-                .isInstanceOf(UnprocessableEntityException.class)
-                .hasMessage("Total outstanding would be SGD 85,000.01, above the policy coverage limit of SGD 85,000.00");
+                .isInstanceOf(CoverageLimitExceededException.class)
+                .hasMessage("Incurred would be SGD 85,000.01 (paid SGD 0.00 + outstanding SGD 85,000.01), "
+                        + "above the policy coverage limit of SGD 85,000.00");
 
         verify(reserveRepository, never()).save(any());
         verify(claimEventRepository, never()).save(any());
+    }
+
+    @Test
+    void coverageLimitCountsPaidAmounts() {
+        // 30,000.00 already paid: 30,000.00 + 54,550.01 + 450.00 = 85,000.01, although outstanding is only 55,000.01
+        when(exposureQuery.findByClaimId(CLAIM_ID))
+                .thenReturn(new ClaimExposure(new BigDecimal("8450.00"), new BigDecimal("450.00"),
+                        new BigDecimal("30000.00"), new BigDecimal("0.00")));
+
+        assertThatThrownBy(() -> service.adjustReserve(CLAIM_ID,
+                reserve(ReserveCategory.INDEMNITY, "54550.01", "Total loss"), "adj-001"))
+                .isInstanceOf(CoverageLimitExceededException.class)
+                .hasMessage("Incurred would be SGD 85,000.01 (paid SGD 30,000.00 + outstanding SGD 55,000.01), "
+                        + "above the policy coverage limit of SGD 85,000.00");
+        verify(reserveRepository, never()).save(any());
+
+        service.adjustReserve(CLAIM_ID, reserve(ReserveCategory.INDEMNITY, "54550.00", "Total loss"), "adj-001");
+        assertThat(savedReserve().getAmount()).isEqualTo(new BigDecimal("54550.00"));
+    }
+
+    // ------------------------------------------------------------------ finished claims
+
+    @ParameterizedTest
+    @EnumSource(value = ClaimStatus.class, names = {"SETTLED", "CLOSED", "REJECTED"})
+    void reserveOnFinishedClaimIsRejectedAndWritesNothing(ClaimStatus status) {
+        claimIs(status);
+
+        assertThatThrownBy(() -> service.adjustReserve(CLAIM_ID,
+                reserve(ReserveCategory.INDEMNITY, "100.00", "Late invoice"), "adj-001"))
+                .isInstanceOf(FinancialChangeNotAllowedException.class)
+                .hasMessage("Claim is " + status + ", reserves and payments are not allowed");
+
+        verify(reserveRepository, never()).save(any());
+        verify(claimEventRepository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ClaimStatus.class, names = {"SETTLED", "CLOSED", "REJECTED"})
+    void paymentOnFinishedClaimIsRejectedAndWritesNothing(ClaimStatus status) {
+        claimIs(status);
+
+        assertThatThrownBy(() -> service.recordPayment(CLAIM_ID, payment(ReserveCategory.INDEMNITY, "100.00"), "adj-001"))
+                .isInstanceOf(FinancialChangeNotAllowedException.class)
+                .hasMessage("Claim is " + status + ", reserves and payments are not allowed");
+
+        verify(paymentRepository, never()).save(any());
+        verify(reserveRepository, never()).save(any());
+        verify(claimEventRepository, never()).save(any());
+    }
+
+    @Test
+    void reopenedClaimAllowsReservesAgain() {
+        claimIs(ClaimStatus.REOPENED);
+
+        service.adjustReserve(CLAIM_ID, reserve(ReserveCategory.INDEMNITY, "2500.00", "Hidden damage found"), "adj-001");
+
+        assertThat(savedReserve().getAmount()).isEqualTo(new BigDecimal("2500.00"));
     }
 
     // ------------------------------------------------------------------ version / not found
@@ -186,6 +246,11 @@ class ClaimFinancialServiceTest {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    private void claimIs(ClaimStatus status) {
+        when(claimRepository.findDetailById(CLAIM_ID))
+                .thenReturn(Optional.of(ClaimTestData.claimIn(status, CLAIM_ID, VERSION + 1)));
+    }
 
     private static ClaimExposure exposure(String indemnityOutstanding, String expenseOutstanding) {
         return new ClaimExposure(new BigDecimal(indemnityOutstanding), new BigDecimal(expenseOutstanding),

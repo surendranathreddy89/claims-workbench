@@ -8,15 +8,19 @@
 
 \*\*Build started:\*\* 16 Dec, 15:00 IST
 
-\*\*Build finished:\*\*
+\*\*Build finished:\*\*  16 Dec, 18:55 IST 	
 
-\*\*Total build time:\*\*
+\*\*Total build time:\*\*  about 4 hours (15:00–18:55)
 
 
 
 \## How I used AI
 
+I used Claude chat to plan and to question design choices, and Claude Code in manual mode to generate code one
 
+step at a time. I made the stack, business rule and scope decisions, reviewed every change before approving it,
+
+ran and tested each step myself with curl and the browser, and committed after each step.
 
 
 
@@ -301,4 +305,56 @@
 \- Frontend test (Vitest + RTL + MSW): 409 shows banner, exactly one request sent with version 3, buttons disabled.
 
 \- Verified in browser: \[claim 27 settle blocked then enabled after payment / two-tab conflict banner / grey badge]
+
+
+
+\### Entry 11 — 16 Dec, 18:37–18:55 — README, ADRs and final business rules
+
+\- AI drafted README (run steps, architecture diagram, API table, exposure worked example, failure handling,
+
+&#x20; known gaps) and 5 ADRs. I reviewed and reworded parts to match my own reasoning.
+
+\- Added two business rules: reserves and payments are rejected (422) on SETTLED, CLOSED and REJECTED claims,
+
+&#x20; and the UI hides those forms with the reason. Coverage limit is checked against incurred (paid + outstanding),
+
+&#x20; because money already paid also uses up the policy limit.
+
+\- Rules in a plain Java class like the status rules. 101 backend tests, 2 frontend tests.
+
+\- Verified with curl: reserve on closed claim 1 -> 422; claim 2 over limit by SGD 450 -> 422 with message
+
+&#x20; showing paid + outstanding vs limit; exactly at limit -> 200.
+
+
+
+
+
+\## Reflection
+
+\- \*\*Where AI sped me up:\*\* project setup, Flyway migrations with realistic seed data, entities, tests and React
+
+&#x20; boilerplate. Writing all of this by hand would have taken well over the time limit.
+
+\- \*\*Where AI slowed me down or misled me:\*\* it invented its own status list, added DB triggers that needed a
+
+&#x20; MySQL server setting, wrote code that didn't compile once, and its first exposure plan (sum of reserves)
+
+&#x20; would have shown claim 7 about 3x too high. Each needed me to stop, check and redirect.
+
+\- \*\*Patterns in AI mistakes:\*\* when my prompt didn't specify a business rule, it filled the gap with its own
+
+&#x20; assumption (statuses, triggers). It also tended to do more than asked unless I said not to.
+
+\- \*\*What I caught by testing, not reading:\*\* a claim could be SETTLED with money still outstanding, and finished
+
+&#x20; claims showed red "urgent" badges. Running the app found problems that code review alone missed.
+
+\- \*\*How I'd use AI differently next time:\*\* give the business rules (status flow, exposure formula, what
+
+&#x20; "settled" means) up front, instead of correcting them after the first version.
+
+\- \*\*Overall impact on quality:\*\* faster delivery with good quality, but only because every step was reviewed and
+
+&#x20; run. Accepting output without checking would have shipped wrong financial numbers.
 

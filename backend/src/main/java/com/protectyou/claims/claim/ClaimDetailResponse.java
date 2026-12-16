@@ -13,6 +13,8 @@ import com.protectyou.claims.reserve.ExposureAmounts;
 /**
  * GET /api/claims/{id}. Send version back with any change (optimistic locking).
  * allowedTransitions lists the statuses the claim can move to next.
+ * financialChangesBlockedReason is null when reserves and payments are allowed, otherwise the reason
+ * (e.g. "Claim is SETTLED, reserves and payments are not allowed").
  */
 public record ClaimDetailResponse(Long id,
                                   String claimNumber,
@@ -30,6 +32,7 @@ public record ClaimDetailResponse(Long id,
                                   ClaimantSummary claimant,
                                   Exposure exposure,
                                   List<AllowedTransition> allowedTransitions,
+                                  String financialChangesBlockedReason,
                                   Long version,
                                   Instant createdAt,
                                   Instant updatedAt) {
