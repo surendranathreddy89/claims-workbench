@@ -118,6 +118,7 @@ public class ClaimQueryService {
                         claimant.getEmail(),
                         claimant.getPhone()),
                 new ClaimDetailResponse.Exposure(exposure.indemnity(), exposure.expense(), exposure.total()),
+                AllowedTransition.from(claim.getStatus()),
                 claim.getVersion(),
                 claim.getCreatedAt(),
                 claim.getUpdatedAt());

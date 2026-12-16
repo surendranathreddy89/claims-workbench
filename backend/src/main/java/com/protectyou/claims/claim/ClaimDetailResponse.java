@@ -3,13 +3,17 @@ package com.protectyou.claims.claim;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 
 import com.protectyou.claims.common.CurrencyCode;
 import com.protectyou.claims.common.Market;
 import com.protectyou.claims.common.ProductType;
 import com.protectyou.claims.reserve.ExposureAmounts;
 
-/** GET /api/claims/{id}. version is needed later for optimistic locking on updates. */
+/**
+ * GET /api/claims/{id}. Send version back with any change (optimistic locking).
+ * allowedTransitions lists the statuses the claim can move to next.
+ */
 public record ClaimDetailResponse(Long id,
                                   String claimNumber,
                                   ProductType type,
@@ -25,6 +29,7 @@ public record ClaimDetailResponse(Long id,
                                   PolicySummary policy,
                                   ClaimantSummary claimant,
                                   Exposure exposure,
+                                  List<AllowedTransition> allowedTransitions,
                                   Long version,
                                   Instant createdAt,
                                   Instant updatedAt) {

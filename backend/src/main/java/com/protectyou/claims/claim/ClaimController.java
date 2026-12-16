@@ -4,17 +4,21 @@ import java.util.List;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.protectyou.claims.common.BadRequestException;
 import com.protectyou.claims.common.Market;
 import com.protectyou.claims.common.PageResponse;
 import com.protectyou.claims.common.ProductType;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 
@@ -26,9 +30,11 @@ public class ClaimController {
     public static final String ADJUSTER_HEADER = "X-Adjuster-Id";
 
     private final ClaimQueryService claimQueryService;
+    private final ClaimTransitionService claimTransitionService;
 
-    public ClaimController(ClaimQueryService claimQueryService) {
+    public ClaimController(ClaimQueryService claimQueryService, ClaimTransitionService claimTransitionService) {
         this.claimQueryService = claimQueryService;
+        this.claimTransitionService = claimTransitionService;
     }
 
     @Operation(summary = "List claims",
@@ -52,9 +58,30 @@ public class ClaimController {
         return claimQueryService.list(filter, page, size);
     }
 
-    @Operation(summary = "Claim details with policy, claimant and exposure by reserve category")
+    @Operation(summary = "Claim details with policy, claimant, exposure by reserve category and allowed transitions")
     @GetMapping("/{id}")
     public ClaimDetailResponse get(@PathVariable Long id) {
         return claimQueryService.get(id);
+    }
+
+    @Operation(summary = "Change claim status",
+            description = "400 = invalid body or missing reason, 404 = unknown claim, "
+                    + "409 = stale version, 422 = transition not allowed. Returns the updated claim.")
+    @PostMapping("/{id}/transitions")
+    public ClaimDetailResponse transition(
+            @PathVariable Long id,
+            @Parameter(description = "Adjuster making the change, e.g. adj-001 (recorded as actor)")
+            @RequestHeader(name = ADJUSTER_HEADER) String adjusterId,
+            @Valid @RequestBody ClaimTransitionRequest request) {
+        return claimTransitionService.transition(id, request, requireActor(adjusterId));
+    }
+
+    /** Header is required by Spring; also reject blank or too long (claim_event.actor is VARCHAR(50)). */
+    private static String requireActor(String adjusterId) {
+        String actor = adjusterId == null ? "" : adjusterId.trim();
+        if (actor.isEmpty() || actor.length() > 50) {
+            throw new BadRequestException(ADJUSTER_HEADER + " header must be 1-50 characters");
+        }
+        return actor;
     }
 }

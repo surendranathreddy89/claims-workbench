@@ -214,3 +214,29 @@
 
 
 
+
+
+\### Entry 7 — 16 Dec, 17:47–17:51 — Status changes
+
+\- My rules in prompt: 12 allowed transitions incl. APPROVED -> SETTLED for total loss (claim 27, noticed in Entry 3).
+
+&#x20; Reason required for REJECTED, REOPENED, AWAITING\_INFO (my decision: these need an explanation for audit).
+
+\- Rules in a plain Java class (no Spring), unmodifiable. Replaced public Claim.setStatus with changeStatus,
+
+&#x20; so no code path can skip the rules (planned in Entry 4).
+
+\- Status update + claim\_event in one transaction. 400 missing reason, 422 not allowed, 409 stale version.
+
+&#x20; allowedTransitions in claim detail also says which targets need a reason, so the UI can show a reason field.
+
+\- 42 tests incl. all 81 status pairs checked against the table.
+
+\- Verified with curl: 400 REJECTED without reason, 422 UNDER\_REVIEW -> CLOSED (lists allowed targets),
+
+&#x20; 200 AWAITING\_INFO version 0 -> 1, 409 when reusing old version 0, claim 27 APPROVED -> SETTLED works.
+
+\- Found by testing: claim 27 went to SETTLED with 1,180,000 outstanding and 0 paid. A claim should not be
+
+&#x20; settled before it is paid. Adding rule: SETTLED/CLOSED only when outstanding = 0 (next step).
+

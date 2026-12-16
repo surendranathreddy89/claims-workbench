@@ -142,8 +142,19 @@ public class Claim {
         return status;
     }
 
-    public void setStatus(ClaimStatus status) {
-        this.status = status;
+    /**
+     * The only way to change status: the transition is checked against
+     * {@link ClaimStatusTransitions} first. On failure nothing changes.
+     *
+     * @return the previous status (for the audit event)
+     * @throws InvalidStatusTransitionException if the transition is not allowed
+     * @throws ReasonRequiredException if the target status needs a reason and none was given
+     */
+    public ClaimStatus changeStatus(ClaimStatus target, String reason) {
+        ClaimStatusTransitions.check(this.status, target, reason);
+        ClaimStatus previous = this.status;
+        this.status = target;
+        return previous;
     }
 
     public ClaimPriority getPriority() {
