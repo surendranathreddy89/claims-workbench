@@ -330,15 +330,21 @@ ran and tested each step myself with curl and the browser, and committed after e
 
 
 
-\### Entry 12 — 16 Dec, — Country names in UI
+small UI changes, frontend only, no backend change:
 
-\- Market shown as full country name with code (e.g. "Philippines (PH)") so it's readable and matches the
+1\. in caseload table and claim detail, show market as full country name with code,
 
-&#x20; claim number. Considered a separate currency column but kept the code next to each amount, since market
+&#x20;  e.g. "Philippines (PH)", "Singapore (SG)", "Hong Kong (HK)", "Malaysia (MY)", "Thailand (TH)", "Indonesia (ID)".
 
-&#x20; already decides currency and a bare number is easy to misread in a mixed-currency list.
+&#x20;  also use full names in the market filter dropdown.
 
+2\. caseload table: add Paid column. order money columns as Paid, Outstanding, Incurred so paid + outstanding = incurred
 
+&#x20;  reads left to right. add header tooltips: Paid = "Already paid out", Outstanding = "Still expected to pay",
+
+&#x20;  Incurred = "Total expected cost (paid + outstanding)".
+
+keep currency code next to amounts as it is. update the frontend test if needed.
 
 
 

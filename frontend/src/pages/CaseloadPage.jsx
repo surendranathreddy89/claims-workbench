@@ -10,6 +10,7 @@ import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TablePagination from '@mui/material/TablePagination';
 import TableRow from '@mui/material/TableRow';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useLocation, useNavigate } from 'react-router';
 import CaseloadFilters from '../components/CaseloadFilters';
@@ -32,9 +33,25 @@ const COLUMNS = [
   { key: 'status', label: 'Status' },
   { key: 'priority', label: 'Priority' },
   { key: 'daysOpen', label: 'Days open' },
-  { key: 'outstanding', label: 'Outstanding', align: 'right' },
-  { key: 'incurred', label: 'Incurred', align: 'right' },
+  // Money columns read left to right: paid + outstanding = incurred.
+  { key: 'paid', label: 'Paid', align: 'right', tooltip: 'Already paid out' },
+  { key: 'outstanding', label: 'Outstanding', align: 'right', tooltip: 'Still expected to pay' },
+  { key: 'incurred', label: 'Incurred', align: 'right', tooltip: 'Total expected cost (paid + outstanding)' },
 ];
+
+/** Header label; columns with a tooltip get a dotted underline as a hint. */
+function HeaderLabel({ column }) {
+  if (!column.tooltip) {
+    return column.label;
+  }
+  return (
+    <Tooltip title={column.tooltip}>
+      <Box component="span" sx={{ borderBottom: '1px dotted', cursor: 'help' }}>
+        {column.label}
+      </Box>
+    </Tooltip>
+  );
+}
 
 function SkeletonRows({ rows }) {
   return Array.from({ length: rows }, (_, row) => (
@@ -72,6 +89,9 @@ function ClaimRow({ claim, onOpen }) {
       </TableCell>
       <TableCell>
         <DaysOpenBadge days={claim.daysOpen} status={claim.status} />
+      </TableCell>
+      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+        {formatMoney(claim.paid, claim.currency)}
       </TableCell>
       <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
         {formatMoney(claim.outstanding, claim.currency)}
@@ -164,7 +184,7 @@ export default function CaseloadPage() {
               <TableRow>
                 {COLUMNS.map((column) => (
                   <TableCell key={column.key} align={column.align} sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-                    {column.label}
+                    <HeaderLabel column={column} />
                   </TableCell>
                 ))}
               </TableRow>
