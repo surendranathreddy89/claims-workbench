@@ -1,0 +1,59 @@
+export const ADJUSTERS = ['adj-001', 'adj-002', 'adj-003'];
+
+export const STATUSES = [
+  'FNOL',
+  'UNDER_REVIEW',
+  'AWAITING_INFO',
+  'APPROVED',
+  'REJECTED',
+  'IN_REPAIR',
+  'SETTLED',
+  'CLOSED',
+  'REOPENED',
+];
+
+export const STATUS_LABELS = {
+  FNOL: 'FNOL',
+  UNDER_REVIEW: 'Under review',
+  AWAITING_INFO: 'Awaiting info',
+  APPROVED: 'Approved',
+  REJECTED: 'Rejected',
+  IN_REPAIR: 'In repair',
+  SETTLED: 'Settled',
+  CLOSED: 'Closed',
+  REOPENED: 'Reopened',
+};
+
+/** Same order as the backend's default sort. */
+export const PRIORITIES = ['URGENT', 'HIGH', 'MEDIUM', 'LOW'];
+
+export const PRIORITY_LABELS = {
+  URGENT: 'Urgent',
+  HIGH: 'High',
+  MEDIUM: 'Medium',
+  LOW: 'Low',
+};
+
+export const MARKETS = ['SG', 'HK', 'MY', 'TH', 'ID', 'PH'];
+
+export const MARKET_LABELS = {
+  SG: 'Singapore',
+  HK: 'Hong Kong',
+  MY: 'Malaysia',
+  TH: 'Thailand',
+  ID: 'Indonesia',
+  PH: 'Philippines',
+};
+
+export const TYPES = ['MOTOR', 'PROPERTY'];
+
+export const TYPE_LABELS = {
+  MOTOR: 'Motor',
+  PROPERTY: 'Property',
+};
+
+export const PAGE_SIZES = [10, 20, 50];
+export const DEFAULT_PAGE_SIZE = 20;
+
+/** Claims open longer than this get a red "days open" badge. */
+export const DAYS_OPEN_WARNING = 30;

@@ -240,3 +240,45 @@
 
 &#x20; settled before it is paid. Adding rule: SETTLED/CLOSED only when outstanding = 0 (next step).
 
+
+
+\### Entry 8 — 16 Dec, 17:55–18:06 — Reserves, payments, timeline, clearer errors
+
+\- Reserve adjust: new snapshot row, reason required, 422 if outstanding would exceed policy coverage limit,
+
+&#x20; bumps claim version so other adjusters get 409.
+
+\- Payment: in one transaction inserts payment + new lower reserve row + events, 422 if more than outstanding.
+
+\- My rule from Entry 7 finding: SETTLED/CLOSED only when total outstanding = 0. allowedTransitions now shows
+
+&#x20; SETTLED with a blockedReason, so the UI can explain why.
+
+\- Timeline API newest first. Clearer 400 messages (size range, allowed enum values). 80 tests.
+
+\- Verified with curl: claim 27 settle refused (422) with 1,180,000 outstanding, paid 1,180,000 -> outstanding 0,
+
+&#x20; then SETTLED worked. size=500 now says "size must be between 1 and 100".
+
+
+
+\### Entry 9 — 16 Dec, 18:08–18:19 — Frontend: caseload and claim detail
+
+\- React (JavaScript) + Vite + TanStack Query + MUI. All API calls in one client file (claimsApi.js), adjuster
+
+&#x20; picker in top bar sends X-Adjuster-Id.
+
+\- Caseload: filters in URL (bookmarkable, survives refresh), skeleton/error/empty states, red badge over 30 days.
+
+\- Money shown with currency code (SGD 8,450.00), not symbol, because SGD and HKD would both show "$".
+
+\- Data freshness: data reused for 30s, 4xx not retried, network/5xx retried twice (saw retries in Vite log
+
+&#x20; when backend was down).
+
+\- Verified in browser: URGENT first, currency codes per market, claim detail exposure matches API.
+
+\- Found: settled claims still show red ageing badge. Distracts the adjuster from active work.
+
+&#x20; Fixing in next step: red badge only for active statuses.
+
