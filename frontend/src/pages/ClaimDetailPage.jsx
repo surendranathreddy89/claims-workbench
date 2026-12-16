@@ -20,7 +20,7 @@ import PriorityChip from '../components/PriorityChip';
 import ReserveForm from '../components/ReserveForm';
 import StatusActions from '../components/StatusActions';
 import StatusChip from '../components/StatusChip';
-import { MARKET_LABELS, TYPE_LABELS } from '../constants';
+import { marketLabel, TYPE_LABELS } from '../constants';
 import { claimKeys, useClaim, useClaimMutations } from '../hooks/useClaimQueries';
 import { formatDate, formatMoney } from '../utils/format';
 
@@ -146,7 +146,7 @@ function ClaimDetail({ id }) {
           <DaysOpenBadge days={claim.daysOpen} status={claim.status} size="medium" />
         </Stack>
         <Typography color="text.secondary" sx={{ mt: 1 }}>
-          {TYPE_LABELS[claim.type]} · {MARKET_LABELS[claim.market] ?? claim.market} · Assigned to{' '}
+          {TYPE_LABELS[claim.type]} · {marketLabel(claim.market)} · Assigned to{' '}
           <strong>{claim.assignedAdjuster ?? 'nobody (unassigned)'}</strong>
         </Typography>
         <Typography sx={{ mt: 1.5 }}>{claim.description}</Typography>

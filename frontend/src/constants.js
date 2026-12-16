@@ -57,7 +57,7 @@ export const PRIORITY_LABELS = {
 
 export const MARKETS = ['SG', 'HK', 'MY', 'TH', 'ID', 'PH'];
 
-export const MARKET_LABELS = {
+const MARKET_NAMES = {
   SG: 'Singapore',
   HK: 'Hong Kong',
   MY: 'Malaysia',
@@ -65,6 +65,14 @@ export const MARKET_LABELS = {
   ID: 'Indonesia',
   PH: 'Philippines',
 };
+
+/** "Singapore (SG)". Unknown codes are shown as they are. */
+export function marketLabel(code) {
+  return MARKET_NAMES[code] ? `${MARKET_NAMES[code]} (${code})` : code;
+}
+
+/** Used by the market filter dropdown: { SG: 'Singapore (SG)', ... } */
+export const MARKET_LABELS = Object.fromEntries(MARKETS.map((code) => [code, marketLabel(code)]));
 
 export const TYPES = ['MOTOR', 'PROPERTY'];
 

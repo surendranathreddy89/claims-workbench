@@ -18,7 +18,7 @@ import EmptyState from '../components/EmptyState';
 import ErrorState from '../components/ErrorState';
 import PriorityChip from '../components/PriorityChip';
 import StatusChip from '../components/StatusChip';
-import { PAGE_SIZES, TYPE_LABELS } from '../constants';
+import { marketLabel, PAGE_SIZES, TYPE_LABELS } from '../constants';
 import { useAdjuster } from '../context/AdjusterContext';
 import { useCaseloadFilters } from '../hooks/useCaseloadFilters';
 import { useClaimList } from '../hooks/useClaimQueries';
@@ -63,7 +63,7 @@ function ClaimRow({ claim, onOpen }) {
       <TableCell sx={{ fontFamily: 'monospace', whiteSpace: 'nowrap' }}>{claim.claimNumber}</TableCell>
       <TableCell>{claim.claimantName}</TableCell>
       <TableCell>{TYPE_LABELS[claim.type] ?? claim.type}</TableCell>
-      <TableCell>{claim.market}</TableCell>
+      <TableCell sx={{ whiteSpace: 'nowrap' }}>{marketLabel(claim.market)}</TableCell>
       <TableCell>
         <StatusChip status={claim.status} />
       </TableCell>

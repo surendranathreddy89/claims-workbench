@@ -112,6 +112,8 @@ describe('ClaimDetailPage', () => {
     renderWithProviders(<ClaimDetailPage />, { route: '/claims/3', path: '/claims/:id' });
 
     expect(await screen.findByText('Claim is SETTLED, reserves and payments are not allowed')).toBeInTheDocument();
+    // Market shown as full name with code.
+    expect(screen.getByText(/Singapore \(SG\)/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Set reserve' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Record payment' })).not.toBeInTheDocument();
     // Status changes are unaffected.

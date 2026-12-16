@@ -330,6 +330,18 @@ ran and tested each step myself with curl and the browser, and committed after e
 
 
 
+\### Entry 12 — 16 Dec, — Country names in UI
+
+\- Market shown as full country name with code (e.g. "Philippines (PH)") so it's readable and matches the
+
+&#x20; claim number. Considered a separate currency column but kept the code next to each amount, since market
+
+&#x20; already decides currency and a bare number is easy to misread in a mixed-currency list.
+
+
+
+
+
 \## Reflection
 
 \- \*\*Where AI sped me up:\*\* project setup, Flyway migrations with realistic seed data, entities, tests and React
