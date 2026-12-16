@@ -62,3 +62,29 @@
 
 
 
+
+
+\### Entry 3 — 16 Dec, 16:13–16:49 — DB tables and sample data
+
+\- Asked AI for Flyway V1 (tables) and V2 (\~30 sample claims). Reviewed first version, then asked for changes.
+
+\- My decisions: claim number CLM-MTR-SG-2026-000001 (6 digits, 4 digits = max 9,999/year too low),
+
+&#x20; currency per market, DATETIME not TIMESTAMP, 9-status lifecycle incl. IN\_REPAIR and SETTLED.
+
+\- Caught: AI invented its own statuses (OPEN, IN\_REVIEW...) and skipped repair/settlement. Document and message
+
+&#x20; statuses did not match my async plan. Fixed before first run.
+
+\- Rejected: DB triggers for append-only claim\_event (needed MySQL server flag). App only inserts/reads,
+
+&#x20; production would grant INSERT, SELECT only.
+
+\- Message direction: AI suggested dropping it. Kept two-way (brief says communicate with repairers), added RECEIVED for inbound.
+
+\- Noticed: claim 27 is total loss, needs APPROVED -> SETTLED (no repair). Will add in Step 5.
+
+\- Ran: Flyway applied V1 + V2 on a fresh DB, app started.
+
+
+
