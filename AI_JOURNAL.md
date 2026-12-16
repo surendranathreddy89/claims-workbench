@@ -282,3 +282,23 @@
 
 &#x20; Fixing in next step: red badge only for active statuses.
 
+
+
+
+
+\### Entry 10 — 16 Dec, 18:20–\[end] — Frontend: actions, conflict banner, timeline
+
+\- Status buttons come only from allowedTransitions in the API (no rules copied to frontend). Reason field shown
+
+&#x20; when required; blocked targets disabled with the reason as tooltip (e.g. settle with money outstanding).
+
+\- Reserve and payment forms. Every change sends the loaded version; on success claim, timeline and caseload refresh.
+
+\- 409 -> banner "updated by someone else" + Reload, no auto retry. 422/400 -> server message under the form.
+
+\- Timeline newest first. Caseload: red ageing badge only for active claims (my finding from Entry 9).
+
+\- Frontend test (Vitest + RTL + MSW): 409 shows banner, exactly one request sent with version 3, buttons disabled.
+
+\- Verified in browser: \[claim 27 settle blocked then enabled after payment / two-tab conflict banner / grey badge]
+

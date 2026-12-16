@@ -24,6 +24,27 @@ export const STATUS_LABELS = {
   REOPENED: 'Reopened',
 };
 
+/** Finished claims: days open is shown as plain text, never as an urgent red badge. */
+export const FINISHED_STATUSES = ['SETTLED', 'CLOSED', 'REJECTED'];
+
+export const RESERVE_CATEGORIES = ['INDEMNITY', 'EXPENSE'];
+
+export const CATEGORY_LABELS = {
+  INDEMNITY: 'Indemnity',
+  EXPENSE: 'Expense',
+};
+
+export const EVENT_TYPE_LABELS = {
+  CLAIM_CREATED: 'Claim created',
+  ADJUSTER_ASSIGNED: 'Adjuster assigned',
+  STATUS_CHANGED: 'Status changed',
+  RESERVE_ADJUSTED: 'Reserve adjusted',
+  PAYMENT_RECORDED: 'Payment recorded',
+  DOCUMENT_UPLOADED: 'Document uploaded',
+  MESSAGE_SENT: 'Message sent',
+  MESSAGE_RECEIVED: 'Message received',
+};
+
 /** Same order as the backend's default sort. */
 export const PRIORITIES = ['URGENT', 'HIGH', 'MEDIUM', 'LOW'];
 

@@ -39,7 +39,9 @@ async function request(path, { method = 'GET', body, signal } = {}) {
 
   let response;
   try {
-    response = await fetch(`${BASE_URL}${path}`, {
+    // Absolute URL on the page's own origin: same request in the browser, and it also works
+    // in tests, where Node's fetch rejects relative URLs.
+    response = await fetch(new URL(`${BASE_URL}${path}`, window.location.origin), {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -88,4 +90,40 @@ export function listClaims(filters, { signal } = {}) {
 /** GET /api/claims/{id} */
 export function getClaim(id, { signal } = {}) {
   return request(`/claims/${encodeURIComponent(id)}`, { signal });
+}
+
+/** GET /api/claims/{id}/timeline - claim events, newest first. */
+export function getClaimTimeline(id, { signal } = {}) {
+  return request(`/claims/${encodeURIComponent(id)}/timeline`, { signal });
+}
+
+/*
+ * Mutations. Each one sends the claim version the adjuster loaded; the backend answers
+ * 409 if someone else changed the claim since. All return the updated claim detail.
+ * Money amounts are sent as decimal strings ("1180000.50"), never as JS numbers,
+ * so they reach the backend's BigDecimal without passing through a floating point value.
+ */
+
+/** POST /api/claims/{id}/transitions  body { targetStatus, reason, version } */
+export function transitionClaim(id, { targetStatus, reason, version }) {
+  return request(`/claims/${encodeURIComponent(id)}/transitions`, {
+    method: 'POST',
+    body: { targetStatus, reason: reason || null, version },
+  });
+}
+
+/** POST /api/claims/{id}/reserves  body { category, amount, reason, version } */
+export function adjustReserve(id, { category, amount, reason, version }) {
+  return request(`/claims/${encodeURIComponent(id)}/reserves`, {
+    method: 'POST',
+    body: { category, amount, reason, version },
+  });
+}
+
+/** POST /api/claims/{id}/payments  body { category, amount, paidDate, version } */
+export function recordPayment(id, { category, amount, paidDate, version }) {
+  return request(`/claims/${encodeURIComponent(id)}/payments`, {
+    method: 'POST',
+    body: { category, amount, paidDate, version },
+  });
 }

@@ -71,7 +71,7 @@ function ClaimRow({ claim, onOpen }) {
         <PriorityChip priority={claim.priority} />
       </TableCell>
       <TableCell>
-        <DaysOpenBadge days={claim.daysOpen} />
+        <DaysOpenBadge days={claim.daysOpen} status={claim.status} />
       </TableCell>
       <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
         {formatMoney(claim.outstanding, claim.currency)}
