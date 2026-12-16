@@ -2,6 +2,44 @@
 
 
 
+\*\*Candidate:\*\* Surendranath Reddy
+
+\*\*AI tools used:\*\* Claude chat (planning, design questions, reviewing AI output); Claude Code CLI (code generation, step by step, manual approval mode)
+
+\*\*Build started:\*\* 16 Dec, 15:00 IST
+
+\*\*Build finished:\*\*
+
+\*\*Total build time:\*\*
+
+
+
+\## How I used AI
+
+
+
+
+
+\## Legend
+
+\- \*\*Accepted\*\* — used as-is after verification
+
+\- \*\*Modified\*\* — used with changes I made
+
+\- \*\*Rejected\*\* — discarded, did it differently
+
+
+
+\---
+
+
+
+\## Entries
+
+
+
+
+
 \### Entry 0 — 16 Dec, 15:00 — Planning and stack decisions
 
 \- \*\*Asked AI:\*\* break down the brief into a step by step plan and suggest a stack.
@@ -10,9 +48,9 @@
 
 \- \*\*Decision:\*\* Modified
 
-&#x20; - Java 21 → \*\*Java 17\*\*: LTS version I work with, supported by Spring Boot 3. ⚠
+&#x20; - Java 21 → \*\*Java 17\*\*: LTS version I work with, supported by Spring Boot 3.
 
-&#x20; - PostgreSQL → \*\*MySQL 8\*\*: database I am most familiar with; InnoDB gives transactions and row locking, enough for this design. ⚠
+&#x20; - PostgreSQL → \*\*MySQL 8\*\*: database I am most familiar with; InnoDB gives transactions and row locking, enough for this design. 
 
 &#x20; - \*\*Flyway:\*\* Chose Flyway for schema + Spring Data JPA with ddl-auto=validate, so schema is versioned and mismatches fail at startup.
 
@@ -147,6 +185,32 @@
 &#x20; Will improve in error handling step.
 
 \- Gap: payment has no category, expense paid always 0. \[Decision: V3 migration / known gap]
+
+
+
+\### Entry 6 — 16 Dec, 17:32–\[end] — Payment category (V3 migration)
+
+\- Gap from Entry 5: payment had no category, so expense paid was always 0.
+
+\- Added V3 migration instead of editing V1/V2 (already applied, Flyway would fail on checksum).
+
+\- Safe column add: NOT NULL with temporary default INDEMNITY for existing rows, then default dropped,
+
+&#x20; so the app must always state the category.
+
+\- V3 adds sample expense payments (assessor fee, loss adjuster, legal opinion) with matching lower reserve rows.
+
+\- Exposure query sums paid per category in the same single query (still no N+1).
+
+\- Verified: Flyway applied V3 on existing DB. Claim 21 incurred stayed 2,460,000 before and after
+
+&#x20; (35,000 moved from outstanding to paid), which is correct. Claim 24 (rejected) shows 5,000,000 legal
+
+&#x20; expense, 0 indemnity. Claim 7 unchanged. Tests pass.
+
+\- Noted: demo data lives in migrations (V2, V3), so it would run in production too. Should move to a
+
+&#x20; dev-only seed location later.
 
 
 

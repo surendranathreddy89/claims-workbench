@@ -24,6 +24,22 @@ class ClaimExposureTest {
     }
 
     @Test
+    void claim21WithExpensePaid() {
+        // INDEMNITY: latest reserve 1,900,000.00, paid 500,000.00
+        // EXPENSE:   latest reserve    25,000.00, paid  35,000.00 (V3 loss adjuster invoice)
+        ClaimExposure exposure = new ClaimExposure(
+                new BigDecimal("1900000.00"), new BigDecimal("25000.00"),
+                new BigDecimal("500000.00"), new BigDecimal("35000.00"));
+
+        assertThat(exposure.indemnity()).isEqualTo(new ExposureAmounts(
+                new BigDecimal("1900000.00"), new BigDecimal("500000.00"), new BigDecimal("2400000.00")));
+        assertThat(exposure.expense()).isEqualTo(new ExposureAmounts(
+                new BigDecimal("25000.00"), new BigDecimal("35000.00"), new BigDecimal("60000.00")));
+        assertThat(exposure.total()).isEqualTo(new ExposureAmounts(
+                new BigDecimal("1925000.00"), new BigDecimal("535000.00"), new BigDecimal("2460000.00")));
+    }
+
+    @Test
     void noneIsZeroWithScaleTwo() {
         assertThat(ClaimExposure.NONE.total().incurred()).isEqualTo(new BigDecimal("0.00"));
     }

@@ -18,7 +18,10 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** A payment on a claim. Insert and read only (a correction would be a new row). */
+/**
+ * A payment on a claim, booked against a reserve category (INDEMNITY or EXPENSE).
+ * Insert and read only (a correction would be a new row).
+ */
 @Entity
 @Immutable
 @Table(name = "payment")
@@ -30,6 +33,10 @@ public class Payment {
 
     @Column(name = "claim_id", nullable = false)
     private Long claimId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "category", nullable = false, length = 20)
+    private ReserveCategory category;
 
     @Column(name = "amount", nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;
@@ -49,8 +56,10 @@ public class Payment {
         // for JPA
     }
 
-    public Payment(Long claimId, BigDecimal amount, CurrencyCode currency, LocalDate paidDate) {
+    public Payment(Long claimId, ReserveCategory category, BigDecimal amount,
+                   CurrencyCode currency, LocalDate paidDate) {
         this.claimId = claimId;
+        this.category = category;
         this.amount = amount;
         this.currency = currency;
         this.paidDate = paidDate;
@@ -62,6 +71,10 @@ public class Payment {
 
     public Long getClaimId() {
         return claimId;
+    }
+
+    public ReserveCategory getCategory() {
+        return category;
     }
 
     public BigDecimal getAmount() {

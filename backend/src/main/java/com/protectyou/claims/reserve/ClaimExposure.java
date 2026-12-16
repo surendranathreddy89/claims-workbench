@@ -6,11 +6,9 @@ import java.math.BigDecimal;
  * Exposure of one claim, split by reserve category.
  * <ul>
  *   <li>outstanding = latest reserve row of the category (rows are snapshots, never summed)</li>
- *   <li>paid = sum of payments</li>
- *   <li>incurred = paid + outstanding</li>
+ *   <li>paid = sum of payments of the category</li>
+ *   <li>incurred = paid + outstanding, per category; total = indemnity + expense</li>
  * </ul>
- * payment has no category column yet, so all payments count as INDEMNITY and
- * expensePaid is always zero for now.
  */
 public record ClaimExposure(BigDecimal indemnityOutstanding,
                             BigDecimal expenseOutstanding,

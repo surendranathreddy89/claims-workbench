@@ -16,6 +16,7 @@ import org.springframework.stereotype.Repository;
  * <p>
  * Reserve rows are snapshots: ROW_NUMBER() picks the latest row per (claim, category),
  * ordered by created_at then id. Only that row is used; rows are never added together.
+ * Payments are summed per category (payment.category, added in V3).
  */
 @Repository
 public class ClaimExposureQuery {
@@ -40,7 +41,10 @@ public class ClaimExposureQuery {
                 GROUP BY claim_id
             ),
             paid AS (
-                SELECT p.claim_id, SUM(p.amount) AS paid
+                -- payments are real money out, so these ARE summed
+                SELECT p.claim_id,
+                       SUM(CASE WHEN p.category = 'INDEMNITY' THEN p.amount ELSE 0 END) AS indemnity_paid,
+                       SUM(CASE WHEN p.category = 'EXPENSE'   THEN p.amount ELSE 0 END) AS expense_paid
                 FROM payment p
                 WHERE p.claim_id IN (:claimIds)
                 GROUP BY p.claim_id
@@ -48,7 +52,8 @@ public class ClaimExposureQuery {
             SELECT c.id                                    AS claim_id,
                    COALESCE(o.indemnity_outstanding, 0)    AS indemnity_outstanding,
                    COALESCE(o.expense_outstanding, 0)      AS expense_outstanding,
-                   COALESCE(pd.paid, 0)                    AS paid
+                   COALESCE(pd.indemnity_paid, 0)          AS indemnity_paid,
+                   COALESCE(pd.expense_paid, 0)            AS expense_paid
             FROM claim c
             LEFT JOIN outstanding o ON o.claim_id = c.id
             LEFT JOIN paid pd       ON pd.claim_id = c.id
@@ -72,8 +77,8 @@ public class ClaimExposureQuery {
             result.put(rs.getLong("claim_id"), new ClaimExposure(
                     money(rs.getBigDecimal("indemnity_outstanding")),
                     money(rs.getBigDecimal("expense_outstanding")),
-                    money(rs.getBigDecimal("paid")),        // all payments count as INDEMNITY for now
-                    ClaimExposure.NONE.expensePaid()));
+                    money(rs.getBigDecimal("indemnity_paid")),
+                    money(rs.getBigDecimal("expense_paid"))));
         });
         return result;
     }
