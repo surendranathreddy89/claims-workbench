@@ -88,3 +88,33 @@
 
 
 
+
+
+\### Entry 4 — 16 Dec, 16:53–17:10 — Entities and repositories
+
+\- Asked AI for JPA entities + repositories. My rules: enums as STRING, LocalDate/Instant (UTC), @Version on Claim,
+
+&#x20; no EAGER/OneToMany, claim\_event and payment insert/read only, no Lombok.
+
+\- AI extended append-only to Reserve too (a reserve change is a new row). Accepted: keeps full reserve history.
+
+\- ClaimEvent, Payment, Reserve are @Immutable + AppendOnlyRepository (save/findById only), so history can't be edited in code.
+
+\- Market enum carries its currency. Claim type must equal policy product (agreed).
+
+\- Noted: Claim.setStatus does not enforce the status flow yet. Will replace with a checked transition in Step 5.
+
+\- Before building exposure, I asked whether reserve rows are snapshots ("set to") or changes ("changed by").
+
+&#x20; AI confirmed snapshots. My original plan (sum reserves - payments) would have shown claim 7 outstanding as
+
+&#x20; 2,995,000 instead of 895,000. Decision: outstanding = latest INDEMNITY + latest EXPENSE reserve,
+
+&#x20; paid = sum of payments, incurred = paid + outstanding. Recording a payment must also write a lower reserve
+
+&#x20; row in the same transaction.
+
+\- Ran: app started with ddl-auto=validate, 8 repositories found, no schema validation errors. Entities match V1.
+
+
+
