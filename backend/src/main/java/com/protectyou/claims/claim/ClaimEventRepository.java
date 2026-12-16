@@ -1,6 +1,7 @@
 package com.protectyou.claims.claim;
 
 import java.util.List;
+import java.util.Optional;
 
 import com.protectyou.claims.common.AppendOnlyRepository;
 
@@ -9,4 +10,8 @@ public interface ClaimEventRepository extends AppendOnlyRepository<ClaimEvent, L
 
     /** Claim timeline, oldest first; id breaks ties for events in the same microsecond. */
     List<ClaimEvent> findByClaimIdOrderByCreatedAtAscIdAsc(Long claimId);
+
+    /** Latest event of a type into a status, e.g. when the claim was last CLOSED. */
+    Optional<ClaimEvent> findFirstByClaimIdAndEventTypeAndToStatusOrderByCreatedAtDescIdDesc(
+            Long claimId, ClaimEventType eventType, ClaimStatus toStatus);
 }

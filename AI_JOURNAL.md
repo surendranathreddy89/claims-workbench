@@ -118,3 +118,35 @@
 
 
 
+
+
+
+
+\### Entry 5 — 16 Dec, 17:14–17:26 — Claims list and detail API
+
+\- Asked AI for list (paging, filters, assignee=me via header) and detail APIs, with my exposure rule
+
+&#x20; (latest reserve snapshot per category, paid = sum of payments, incurred = paid + outstanding).
+
+\- AI calculates exposure for the whole page in one SQL query (no N+1), JdbcTemplate for the aggregate,
+
+&#x20; JPA for normal reads. Filters use bound parameters (safe from SQL injection).
+
+\- AI added: own PageResponse (stable JSON), UTC Clock bean (testable daysOpen), ProblemDetails for all errors,
+
+&#x20; BigDecimal as plain (no 4.2E+8 for IDR), unassigned filter, page size max 100, unit tests.
+
+\- AI's first version didn't compile (variable name used twice). Caught by the build, AI fixed it.
+
+\- Verified myself with curl: URGENT first (30, 11, 5), claim 7 = 895,000 / 400,000 / 1,295,000,
+
+&#x20; adj-001 has 8 claims, closed claims stop daysOpen at close date, 400 without header, 404 for unknown claim.
+
+\- Found: error messages too vague ("Validation failure" for size=500, "Failed to convert" for bad status).
+
+&#x20; Will improve in error handling step.
+
+\- Gap: payment has no category, expense paid always 0. \[Decision: V3 migration / known gap]
+
+
+

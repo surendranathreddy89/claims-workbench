@@ -27,6 +27,14 @@ spring:
     time-zone: UTC
     serialization:
       write-dates-as-timestamps: false
+    generator:
+      # Money as 420000000.00, never 4.2E+8
+      write-bigdecimal-as-plain: true
+
+  mvc:
+    # Spring's own errors (404 route, 405, ...) also as application/problem+json
+    problemdetails:
+      enabled: true
 
 springdoc:
   swagger-ui:
