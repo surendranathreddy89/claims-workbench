@@ -118,10 +118,20 @@ public class ClaimQueryService {
                         claimant.getEmail(),
                         claimant.getPhone()),
                 new ClaimDetailResponse.Exposure(exposure.indemnity(), exposure.expense(), exposure.total()),
-                AllowedTransition.from(claim.getStatus()),
+                AllowedTransition.from(claim.getStatus(), exposure.total().outstanding(), claim.getMarket().currency()),
                 claim.getVersion(),
                 claim.getCreatedAt(),
                 claim.getUpdatedAt());
+    }
+
+    /** All audit events of a claim, newest first. */
+    public List<ClaimEventResponse> timeline(Long claimId) {
+        if (!claimRepository.existsById(claimId)) {
+            throw new NotFoundException("Claim " + claimId + " not found");
+        }
+        return claimEventRepository.findByClaimIdOrderByCreatedAtDescIdDesc(claimId).stream()
+                .map(ClaimEventResponse::from)
+                .collect(Collectors.toList());
     }
 
     /**

@@ -13,8 +13,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.Stream;
+
+import com.protectyou.claims.common.CurrencyCode;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -23,6 +26,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class ClaimStatusTransitionsTest {
+
+    private static final BigDecimal ZERO = new BigDecimal("0.00");
 
     /** The full rule table from the spec, written out independently of the class under test. */
     private static final List<ClaimStatus[]> ALLOWED = List.of(
@@ -64,14 +69,14 @@ class ClaimStatusTransitionsTest {
     void allowedTransitionPasses(ClaimStatus from, ClaimStatus to) {
         assertThat(ClaimStatusTransitions.isAllowed(from, to)).isTrue();
         assertThat(ClaimStatusTransitions.allowedFrom(from)).contains(to);
-        assertThatCode(() -> ClaimStatusTransitions.check(from, to, "some reason")).doesNotThrowAnyException();
+        assertThatCode(() -> checkNothingOutstanding(from, to, "some reason")).doesNotThrowAnyException();
     }
 
     @ParameterizedTest(name = "{0} -> {1} is not allowed")
     @MethodSource("notAllowedTransitions")
     void notAllowedTransitionFails(ClaimStatus from, ClaimStatus to) {
         assertThat(ClaimStatusTransitions.isAllowed(from, to)).isFalse();
-        assertThatThrownBy(() -> ClaimStatusTransitions.check(from, to, "some reason"))
+        assertThatThrownBy(() -> checkNothingOutstanding(from, to, "some reason"))
                 .isInstanceOf(InvalidStatusTransitionException.class)
                 .hasMessage("Status change " + from + " -> " + to + " is not allowed");
     }
@@ -99,26 +104,26 @@ class ClaimStatusTransitionsTest {
         ClaimStatus from = sourceOf(target);
         assertThat(ClaimStatusTransitions.requiresReason(target)).isTrue();
 
-        assertThatThrownBy(() -> ClaimStatusTransitions.check(from, target, null))
+        assertThatThrownBy(() -> checkNothingOutstanding(from, target, null))
                 .isInstanceOf(ReasonRequiredException.class)
                 .hasMessageContaining(target.name());
-        assertThatThrownBy(() -> ClaimStatusTransitions.check(from, target, "   "))
+        assertThatThrownBy(() -> checkNothingOutstanding(from, target, "   "))
                 .isInstanceOf(ReasonRequiredException.class);
-        assertThatCode(() -> ClaimStatusTransitions.check(from, target, "Policy exclusion applies"))
+        assertThatCode(() -> checkNothingOutstanding(from, target, "Policy exclusion applies"))
                 .doesNotThrowAnyException();
     }
 
     @Test
     void reasonOptionalForOtherTargets() {
-        assertThatCode(() -> ClaimStatusTransitions.check(FNOL, UNDER_REVIEW, null)).doesNotThrowAnyException();
-        assertThatCode(() -> ClaimStatusTransitions.check(UNDER_REVIEW, APPROVED, null)).doesNotThrowAnyException();
-        assertThatCode(() -> ClaimStatusTransitions.check(SETTLED, CLOSED, "")).doesNotThrowAnyException();
+        assertThatCode(() -> checkNothingOutstanding(FNOL, UNDER_REVIEW, null)).doesNotThrowAnyException();
+        assertThatCode(() -> checkNothingOutstanding(UNDER_REVIEW, APPROVED, null)).doesNotThrowAnyException();
+        assertThatCode(() -> checkNothingOutstanding(SETTLED, CLOSED, "")).doesNotThrowAnyException();
     }
 
     @Test
     void notAllowedIsReportedBeforeMissingReason() {
         // FNOL -> REJECTED without reason: the transition itself is the problem (422, not 400)
-        assertThatThrownBy(() -> ClaimStatusTransitions.check(FNOL, REJECTED, null))
+        assertThatThrownBy(() -> checkNothingOutstanding(FNOL, REJECTED, null))
                 .isInstanceOf(InvalidStatusTransitionException.class);
     }
 
@@ -133,10 +138,66 @@ class ClaimStatusTransitionsTest {
 
     @Test
     void allowedTransitionDtoCarriesReasonFlag() {
-        assertThat(AllowedTransition.from(UNDER_REVIEW)).containsExactly(
-                new AllowedTransition(AWAITING_INFO, true),
-                new AllowedTransition(APPROVED, false),
-                new AllowedTransition(REJECTED, true));
+        assertThat(AllowedTransition.from(UNDER_REVIEW, ZERO, CurrencyCode.SGD)).containsExactly(
+                new AllowedTransition(AWAITING_INFO, true, null),
+                new AllowedTransition(APPROVED, false, null),
+                new AllowedTransition(REJECTED, true, null));
+    }
+
+    // ------------------------------------------------------------------ settle / close rule
+
+    @ParameterizedTest(name = "{0} -> {1} blocked while reserve is outstanding")
+    @MethodSource("transitionsNeedingZeroOutstanding")
+    void settleAndCloseNeedZeroOutstanding(ClaimStatus from, ClaimStatus to) {
+        assertThat(ClaimStatusTransitions.requiresZeroOutstanding(to)).isTrue();
+
+        assertThatThrownBy(() -> ClaimStatusTransitions.check(from, to, null, new BigDecimal("0.01"), CurrencyCode.SGD))
+                .isInstanceOf(OutstandingReserveException.class)
+                .hasMessageContaining("only move to " + to + " when total outstanding is 0")
+                .hasMessageContaining("SGD 0.01");
+        assertThatCode(() -> ClaimStatusTransitions.check(from, to, null, new BigDecimal("0.00"), CurrencyCode.SGD))
+                .doesNotThrowAnyException();
+    }
+
+    static Stream<Arguments> transitionsNeedingZeroOutstanding() {
+        return Stream.of(
+                Arguments.of(APPROVED, SETTLED),
+                Arguments.of(IN_REPAIR, SETTLED),
+                Arguments.of(SETTLED, CLOSED),
+                Arguments.of(REJECTED, CLOSED));
+    }
+
+    @Test
+    void claim27CannotSettleWithReserveOutstanding() {
+        // Claim 27: APPROVED total loss, INDEMNITY reserve PHP 1,180,000.00, nothing paid
+        BigDecimal outstanding = new BigDecimal("1180000.00");
+
+        assertThatThrownBy(() -> ClaimStatusTransitions.check(APPROVED, SETTLED, null, outstanding, CurrencyCode.PHP))
+                .isInstanceOf(OutstandingReserveException.class)
+                .hasMessage("Claim can only move to SETTLED when total outstanding is 0. "
+                        + "Outstanding now: PHP 1,180,000.00. Pay or release the remaining reserve first.");
+    }
+
+    @Test
+    void otherTargetsIgnoreOutstanding() {
+        assertThatCode(() -> ClaimStatusTransitions.check(APPROVED, IN_REPAIR, null,
+                new BigDecimal("1180000.00"), CurrencyCode.PHP)).doesNotThrowAnyException();
+        assertThatCode(() -> ClaimStatusTransitions.check(CLOSED, REOPENED, "new damage",
+                new BigDecimal("500.00"), CurrencyCode.PHP)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void allowedTransitionsShowWhySettleIsBlocked() {
+        List<AllowedTransition> transitions =
+                AllowedTransition.from(APPROVED, new BigDecimal("1180000.00"), CurrencyCode.PHP);
+
+        assertThat(transitions).extracting(AllowedTransition::targetStatus).containsExactly(IN_REPAIR, SETTLED);
+        assertThat(transitions.get(0).blockedReason()).isNull();
+        assertThat(transitions.get(1).blockedReason()).contains("PHP 1,180,000.00");
+    }
+
+    private static void checkNothingOutstanding(ClaimStatus from, ClaimStatus to, String reason) {
+        ClaimStatusTransitions.check(from, to, reason, ZERO, CurrencyCode.SGD);
     }
 
     private static ClaimStatus sourceOf(ClaimStatus target) {

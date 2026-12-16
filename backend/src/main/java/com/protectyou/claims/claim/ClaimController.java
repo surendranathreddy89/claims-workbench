@@ -29,12 +29,17 @@ public class ClaimController {
     /** Stand-in for authentication until real login exists. */
     public static final String ADJUSTER_HEADER = "X-Adjuster-Id";
 
+    private static final String SIZE_MESSAGE = "size must be between 1 and 100";
+
     private final ClaimQueryService claimQueryService;
     private final ClaimTransitionService claimTransitionService;
+    private final ClaimFinancialService claimFinancialService;
 
-    public ClaimController(ClaimQueryService claimQueryService, ClaimTransitionService claimTransitionService) {
+    public ClaimController(ClaimQueryService claimQueryService, ClaimTransitionService claimTransitionService,
+                           ClaimFinancialService claimFinancialService) {
         this.claimQueryService = claimQueryService;
         this.claimTransitionService = claimTransitionService;
+        this.claimFinancialService = claimFinancialService;
     }
 
     @Operation(summary = "List claims",
@@ -51,8 +56,9 @@ public class ClaimController {
             @Parameter(description = "Current adjuster id, e.g. adj-001. Required when assignee=me.")
             @RequestHeader(name = ADJUSTER_HEADER, required = false) String adjusterId,
             @Parameter(description = "0-based page number")
-            @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+            @RequestParam(defaultValue = "0") @Min(value = 0, message = "page must be 0 or greater") int page,
+            @RequestParam(defaultValue = "20")
+            @Min(value = 1, message = SIZE_MESSAGE) @Max(value = 100, message = SIZE_MESSAGE) int size) {
 
         ClaimFilter filter = ClaimFilter.of(status, priority, market, type, assignee, adjusterId);
         return claimQueryService.list(filter, page, size);
@@ -64,9 +70,16 @@ public class ClaimController {
         return claimQueryService.get(id);
     }
 
+    @Operation(summary = "Claim timeline: all audit events, newest first")
+    @GetMapping("/{id}/timeline")
+    public List<ClaimEventResponse> timeline(@PathVariable Long id) {
+        return claimQueryService.timeline(id);
+    }
+
     @Operation(summary = "Change claim status",
-            description = "400 = invalid body or missing reason, 404 = unknown claim, "
-                    + "409 = stale version, 422 = transition not allowed. Returns the updated claim.")
+            description = "400 = invalid body or missing reason, 404 = unknown claim, 409 = stale version, "
+                    + "422 = transition not allowed or reserve still outstanding for SETTLED/CLOSED. "
+                    + "Returns the updated claim.")
     @PostMapping("/{id}/transitions")
     public ClaimDetailResponse transition(
             @PathVariable Long id,
@@ -76,7 +89,33 @@ public class ClaimController {
         return claimTransitionService.transition(id, request, requireActor(adjusterId));
     }
 
-    /** Header is required by Spring; also reject blank or too long (claim_event.actor is VARCHAR(50)). */
+    @Operation(summary = "Set the outstanding reserve of one category",
+            description = "amount is the NEW outstanding amount (snapshot), currency comes from the claim. "
+                    + "400 = invalid body, 404 = unknown claim, 409 = stale version, "
+                    + "422 = total outstanding would exceed the policy coverage limit. Returns the updated claim.")
+    @PostMapping("/{id}/reserves")
+    public ClaimDetailResponse adjustReserve(
+            @PathVariable Long id,
+            @Parameter(description = "Adjuster making the change, e.g. adj-001 (recorded as actor)")
+            @RequestHeader(name = ADJUSTER_HEADER) String adjusterId,
+            @Valid @RequestBody ReserveAdjustmentRequest request) {
+        return claimFinancialService.adjustReserve(id, request, requireActor(adjusterId));
+    }
+
+    @Operation(summary = "Record a payment",
+            description = "Also lowers the reserve of the same category by the amount. "
+                    + "400 = invalid body, 404 = unknown claim, 409 = stale version, "
+                    + "422 = amount is more than the outstanding reserve of the category. Returns the updated claim.")
+    @PostMapping("/{id}/payments")
+    public ClaimDetailResponse recordPayment(
+            @PathVariable Long id,
+            @Parameter(description = "Adjuster making the change, e.g. adj-001 (recorded as actor)")
+            @RequestHeader(name = ADJUSTER_HEADER) String adjusterId,
+            @Valid @RequestBody PaymentRequest request) {
+        return claimFinancialService.recordPayment(id, request, requireActor(adjusterId));
+    }
+
+    /** Header is required by Spring; also reject blank or too long (actor columns are VARCHAR(50)). */
     private static String requireActor(String adjusterId) {
         String actor = adjusterId == null ? "" : adjusterId.trim();
         if (actor.isEmpty() || actor.length() > 50) {

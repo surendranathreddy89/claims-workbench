@@ -1,5 +1,6 @@
 package com.protectyou.claims.claim;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 
@@ -146,12 +147,14 @@ public class Claim {
      * The only way to change status: the transition is checked against
      * {@link ClaimStatusTransitions} first. On failure nothing changes.
      *
+     * @param totalOutstanding current total outstanding reserve (INDEMNITY + EXPENSE)
      * @return the previous status (for the audit event)
      * @throws InvalidStatusTransitionException if the transition is not allowed
      * @throws ReasonRequiredException if the target status needs a reason and none was given
+     * @throws OutstandingReserveException if moving to SETTLED/CLOSED while reserve is outstanding
      */
-    public ClaimStatus changeStatus(ClaimStatus target, String reason) {
-        ClaimStatusTransitions.check(this.status, target, reason);
+    public ClaimStatus changeStatus(ClaimStatus target, String reason, BigDecimal totalOutstanding) {
+        ClaimStatusTransitions.check(this.status, target, reason, totalOutstanding, market.currency());
         ClaimStatus previous = this.status;
         this.status = target;
         return previous;

@@ -14,6 +14,8 @@ import com.protectyou.claims.policy.Policy;
 /** Builds in-memory claims for unit tests (no database). */
 final class ClaimTestData {
 
+    static final BigDecimal NOTHING_OUTSTANDING = new BigDecimal("0.00");
+
     private ClaimTestData() {
     }
 
@@ -33,7 +35,7 @@ final class ClaimTestData {
     static Claim claimIn(ClaimStatus status, Long id, Long version) {
         Claim claim = claim(id, version);
         for (ClaimStatus step : pathTo(status)) {
-            claim.changeStatus(step, "test");
+            claim.changeStatus(step, "test", NOTHING_OUTSTANDING);
         }
         return claim;
     }

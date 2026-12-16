@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -16,12 +17,15 @@ import org.mockito.ArgumentCaptor;
 
 import com.protectyou.claims.common.ConflictException;
 import com.protectyou.claims.common.NotFoundException;
+import com.protectyou.claims.reserve.ClaimExposure;
+import com.protectyou.claims.reserve.ClaimExposureQuery;
 
 class ClaimTransitionServiceTest {
 
     private ClaimRepository claimRepository;
     private ClaimEventRepository claimEventRepository;
     private ClaimQueryService claimQueryService;
+    private ClaimExposureQuery exposureQuery;
     private ClaimTransitionService service;
 
     @BeforeEach
@@ -29,7 +33,37 @@ class ClaimTransitionServiceTest {
         claimRepository = mock(ClaimRepository.class);
         claimEventRepository = mock(ClaimEventRepository.class);
         claimQueryService = mock(ClaimQueryService.class);
-        service = new ClaimTransitionService(claimRepository, claimEventRepository, claimQueryService);
+        exposureQuery = mock(ClaimExposureQuery.class);
+        when(exposureQuery.findByClaimId(any())).thenReturn(ClaimExposure.NONE);
+        service = new ClaimTransitionService(claimRepository, claimEventRepository, exposureQuery, claimQueryService);
+    }
+
+    @Test
+    void settleWithOutstandingReserveIsRejectedAndWritesNothing() {
+        Claim claim = ClaimTestData.claimIn(ClaimStatus.APPROVED, 27L, 2L);
+        when(claimRepository.findById(27L)).thenReturn(Optional.of(claim));
+        when(exposureQuery.findByClaimId(27L)).thenReturn(new ClaimExposure(
+                new BigDecimal("1180000.00"), new BigDecimal("0.00"), new BigDecimal("0.00"), new BigDecimal("0.00")));
+
+        assertThatThrownBy(() -> service.transition(27L,
+                new ClaimTransitionRequest(ClaimStatus.SETTLED, null, 2L), "adj-001"))
+                .isInstanceOf(OutstandingReserveException.class)
+                .hasMessageContaining("when total outstanding is 0");
+
+        assertThat(claim.getStatus()).isEqualTo(ClaimStatus.APPROVED);
+        verify(claimRepository, never()).saveAndFlush(any());
+        verify(claimEventRepository, never()).save(any());
+    }
+
+    @Test
+    void settleWithNothingOutstandingSucceeds() {
+        Claim claim = ClaimTestData.claimIn(ClaimStatus.APPROVED, 27L, 2L);
+        when(claimRepository.findById(27L)).thenReturn(Optional.of(claim));
+
+        service.transition(27L, new ClaimTransitionRequest(ClaimStatus.SETTLED, null, 2L), "adj-001");
+
+        assertThat(claim.getStatus()).isEqualTo(ClaimStatus.SETTLED);
+        verify(claimEventRepository).save(any());
     }
 
     @Test
